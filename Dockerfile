@@ -1,13 +1,20 @@
-FROM eclipse-temurin:21-jdk
+# Build stage
+FROM maven:3.9-eclipse-temurin-17 AS build
 
 WORKDIR /app
 
-COPY . .
+COPY pom.xml .
+COPY src ./src
 
-RUN chmod +x mvnw
+RUN mvn clean package -DskipTests
 
-RUN ./mvnw clean package -DskipTests
+# Runtime stage
+FROM eclipse-temurin:17-jre
 
-EXPOSE 8080
+WORKDIR /app
 
-CMD ["sh", "-c", "java -jar target/*.jar --server.port=${PORT:-8080}"]
+COPY --from=build /app/target/*.jar app.jar
+
+EXPOSE 80
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
